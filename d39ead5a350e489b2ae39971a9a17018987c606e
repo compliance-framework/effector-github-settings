@@ -1,0 +1,2 @@
+lisa-addressed:
+- token schema: installation token expires after an hour; rotate + restart (d39ead5).
