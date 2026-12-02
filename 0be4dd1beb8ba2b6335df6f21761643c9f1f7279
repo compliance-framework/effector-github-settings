@@ -1,0 +1,2 @@
+lisa-design:
+- Final PR of the stack: drops the replaces and requires agent v0.10.0-rc1 / api v0.23.0-rc1. Those tags don't exist yet (proxy 404), so go.sum lacks their hashes and go mod tidy can't run; once the rcs are cut, run `go mod tidy` on this branch and commit go.mod/go.sum. CI stays red until then.
