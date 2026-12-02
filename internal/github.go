@@ -135,13 +135,13 @@ func listAll[T any](ctx context.Context, c *githubClient, path string, query url
 			return nil, &apiError{Method: http.MethodGet, Path: path, Message: fmt.Sprintf("more than %d pages", maxPages)}
 		}
 		var items []T
-		resp, err := c.send(ctx, http.MethodGet, next, path, nil, &items)
+		header, err := c.send(ctx, http.MethodGet, next, path, nil, &items)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, items...)
 		next = nil
-		if link := nextLink(resp.Header.Get("Link")); link != "" {
+		if link := nextLink(header.Get("Link")); link != "" {
 			u, err := sameHostURL(c.base, link)
 			if err != nil {
 				return nil, &apiError{Method: http.MethodGet, Path: path, Message: err.Error()}
@@ -157,7 +157,7 @@ func listAll[T any](ctx context.Context, c *githubClient, path string, query url
 func sameHostURL(base *url.URL, link string) (*url.URL, error) {
 	u, err := base.Parse(link)
 	if err != nil {
-		return nil, fmt.Errorf("bad Link next URL: %v", err)
+		return nil, fmt.Errorf("bad Link next URL: %w", err)
 	}
 	if u.Scheme != base.Scheme || u.Host != base.Host {
 		return nil, fmt.Errorf("refusing to follow a Link next URL off the API host (%s)", u.Host)
@@ -206,8 +206,9 @@ func (c *githubClient) do(ctx context.Context, method, path string, query url.Va
 	return err
 }
 
-// send makes one call. path is the API path shown in errors.
-func (c *githubClient) send(ctx context.Context, method string, u *url.URL, path string, body, out any) (*http.Response, error) {
+// send makes one call and returns the response headers; it closes the body itself. path is the
+// API path shown in errors.
+func (c *githubClient) send(ctx context.Context, method string, u *url.URL, path string, body, out any) (http.Header, error) {
 	var rd io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)
@@ -240,7 +241,7 @@ func (c *githubClient) send(ctx context.Context, method string, u *url.URL, path
 			return nil, &apiError{Method: method, Path: path, Status: resp.StatusCode, Message: "decode response: " + err.Error()}
 		}
 	}
-	return resp, nil
+	return resp.Header, nil
 }
 
 // transportMessage describes a transport error without the URL (which holds nothing
