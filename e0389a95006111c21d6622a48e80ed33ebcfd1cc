@@ -7,3 +7,9 @@ lisa-design:
 - Errors from ParsePluginConfig never quote the token.
 - goreleaser builds a binary named "plugin" (the agent unpacks OCI plugins by that name); no org.ccf.plugin.protocol.version annotation, since the agent skips protocol resolution for type: effector.
 - No main package until the plugin PR of this stack: PR1 is library code only.
+
+lisa-selfreview:
+pass 1 (no ccfr: running ccf-review tooling was denied in this session, findings by hand):
+- should-fix supply-chain: workflow actions on floating tags and gooci@latest -> pin SHAs / v0.0.11.
+- must-fix release: template's `!github.event.release.prerelease` is never set on a tag push, so an rc tag would move :latest -> condition on the tag name.
+- should-fix security: api_url accepted plain http for any host, sending the token in clear -> http only on loopback (tests).
