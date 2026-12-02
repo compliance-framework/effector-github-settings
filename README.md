@@ -31,9 +31,11 @@ make test    # unit tests against a fake GitHub (httptest); never calls the real
 make lint    # go vet and golangci-lint
 ```
 
-Releases are tags: `.github/workflows/release.yml` builds with goreleaser and publishes
-`ghcr.io/compliance-framework/effector-github-settings:<tag>` (and `:latest` for tags that
-aren't release candidates).
+Releases go through release-please: merging its release PR tags `vX.Y.Z` and publishes the
+GitHub release, then the shared release workflow builds it with goreleaser and publishes
+`ghcr.io/compliance-framework/effector-github-settings:vX.Y.Z`, plus `:latest` for a final
+release. Release candidates (`vX.Y.Z-rcN`, from the `cut-prerelease` workflow) never move
+`:latest`. A PR labelled `preview` publishes `:pr-<number>`.
 
 Until the agent and API releases that carry the effector runtime exist, `go.mod` points both
 modules at sibling checkouts (`../agent`, `../api`), so check those out next to this
