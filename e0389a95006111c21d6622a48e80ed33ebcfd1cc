@@ -1,0 +1,9 @@
+lisa-design:
+- Ported from the PoC (effectors-poc/effector-github-settings, effectors-phase1) without redesign; LLD: api docs/effectors/lld/effector-github-settings.md.
+- go.mod replaces agent and api with ../agent and ../api (user instruction, "build everything before releasing"); the final PR of the stack removes them and requires agent v0.10.0-rc1 / api v0.23.0-rc1. CI fails on module resolution until then: accepted.
+- mode defaults to dry-run and every remediation defaults to disabled: the safe default; operators unlock apply via params.defaults + params.locked.
+- Parameter names are lowercase snake_case (PoC follow-up 7); the schema stays inside the api's pkg/effector/params subset (tested with params.ValidateSchema).
+- The plugin takes no action config: every action config key is an error pointing at params.defaults, so what to enforce lives in rule params and credentials in plugin config.
+- Errors from ParsePluginConfig never quote the token.
+- goreleaser builds a binary named "plugin" (the agent unpacks OCI plugins by that name); no org.ccf.plugin.protocol.version annotation, since the agent skips protocol resolution for type: effector.
+- No main package until the plugin PR of this stack: PR1 is library code only.
