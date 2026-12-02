@@ -37,9 +37,9 @@ GitHub release, then the shared release workflow builds it with goreleaser and p
 release. Release candidates (`vX.Y.Z-rcN`, from the `cut-prerelease` workflow) never move
 `:latest`. A PR labelled `preview` publishes `:pr-<number>`.
 
-Until the agent and API releases that carry the effector runtime exist, `go.mod` points both
-modules at sibling checkouts (`../agent`, `../api`), so check those out next to this
-repository at their effectors branches. CI can't resolve them and fails until then.
+It builds against agent `v0.10.0-rc1` and API `v0.23.0-rc1`, the first releases with the
+effector runtime and `pkg/effector/params`. For local work across repositories, add
+temporary `replace` directives to sibling checkouts, and don't commit them.
 
 ## Manifest
 
