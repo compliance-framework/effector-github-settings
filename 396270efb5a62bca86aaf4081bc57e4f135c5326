@@ -1,0 +1,2 @@
+lisa-addressed:
+- no redirects followed (CheckRedirect ErrUseLastResponse, 3xx -> 'repository moved to …'); full_name must match target case-insensitively (396270e). size-exception: 1026 lines.
