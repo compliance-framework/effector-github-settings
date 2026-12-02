@@ -4,17 +4,9 @@ go 1.26.1
 
 toolchain go1.27.4
 
-// TEMPORARY until the final PR of this stack: build against sibling checkouts of
-// compliance-framework/agent (effector package) and compliance-framework/api (pkg/effector/params,
-// which the agent replaces with its sibling too) at their effectors stack tops. CI fails on
-// module resolution until the final PR requires the released agent and api rcs instead.
-replace github.com/compliance-framework/agent => ../agent
-
-replace github.com/compliance-framework/api => ../api
-
 require (
-	github.com/compliance-framework/agent v0.0.0-00010101000000-000000000000
-	github.com/compliance-framework/api v0.22.5
+	github.com/compliance-framework/agent v0.10.0-rc1
+	github.com/compliance-framework/api v0.23.0-rc1
 	github.com/hashicorp/go-plugin v1.8.0
 	github.com/stretchr/testify v1.12.1
 	google.golang.org/grpc v1.85.0
