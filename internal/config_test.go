@@ -14,6 +14,12 @@ func TestParsePluginConfig(t *testing.T) {
 	assert.Equal(t, "secret", cfg.Token)
 	assert.Equal(t, "https://ghe.acme/api/v3/", cfg.APIURL, "the base URL always ends with /")
 
+	for _, local := range []string{"http://127.0.0.1:8080", "http://localhost:9000/api", "http://[::1]:1234"} {
+		cfg, err = ParsePluginConfig(map[string]any{"token": "secret", "api_url": local})
+		require.NoError(t, err, "http is allowed on loopback, for tests: %s", local)
+		assert.Equal(t, local+"/", cfg.APIURL)
+	}
+
 	cfg, err = ParsePluginConfig(map[string]any{"token": "secret"})
 	require.NoError(t, err)
 	assert.Equal(t, "https://api.github.com/", cfg.APIURL)
@@ -29,6 +35,8 @@ func TestParsePluginConfig(t *testing.T) {
 		"bad scheme":       {map[string]any{"token": "x", "api_url": "ftp://ghe"}, "api_url: must be an http(s) URL"},
 		"query":            {map[string]any{"token": "x", "api_url": "https://ghe/api?x=1"}, "api_url: must be an http(s) URL"},
 		"empty api_url":    {map[string]any{"token": "x", "api_url": ""}, "api_url: must be a non-empty string"},
+		"credentials":      {map[string]any{"token": "x", "api_url": "https://u:p@ghe/api"}, "api_url: must be an http(s) URL"},
+		"plain http":       {map[string]any{"token": "x", "api_url": "http://ghe.acme/api/v3"}, "api_url: must be https"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := ParsePluginConfig(tc.cfg)

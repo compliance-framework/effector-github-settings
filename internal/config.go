@@ -3,6 +3,7 @@ package internal
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"sort"
 	"strings"
@@ -42,8 +43,12 @@ func ParsePluginConfig(raw map[string]any) (*PluginConfig, error) {
 				continue
 			}
 			u, err := url.Parse(s)
-			if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.RawQuery != "" || u.Fragment != "" {
-				errs = append(errs, "api_url: must be an http(s) URL without query or fragment")
+			if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+				errs = append(errs, "api_url: must be an http(s) URL without credentials, query or fragment")
+				continue
+			}
+			if u.Scheme == "http" && !isLoopback(u.Hostname()) {
+				errs = append(errs, "api_url: must be https (http only for localhost, which tests use): the token is sent with every call")
 				continue
 			}
 			if !strings.HasSuffix(s, "/") {
@@ -73,6 +78,15 @@ func ActionConfigErrors(raw map[string]any) []string {
 	return errs
 }
 
+// isLoopback reports whether host is localhost or a loopback IP address.
+func isLoopback(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
 func sortedKeys(m map[string]any) []string {
 	keys := make([]string, 0, len(m))
 	for k := range m {
@@ -89,7 +103,7 @@ const pluginConfigSchema = `{
   "required": ["token"],
   "properties": {
     "token": {"type": "string", "description": "GitHub token (or GitHub App installation token) with admin on the repositories, usually ${env:GITHUB_TOKEN}"},
-    "api_url": {"type": "string", "format": "uri", "default": "https://api.github.com", "description": "GitHub REST API base URL, for GitHub Enterprise Server (https://<host>/api/v3) and tests"}
+    "api_url": {"type": "string", "format": "uri", "default": "https://api.github.com", "description": "GitHub REST API base URL, for GitHub Enterprise Server (https://<host>/api/v3); http only for localhost (tests)"}
   }
 }`
 
