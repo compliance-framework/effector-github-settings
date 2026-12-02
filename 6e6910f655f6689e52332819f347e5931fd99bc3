@@ -1,0 +1,8 @@
+lisa-design:
+- Every enforcing transition (activated, updated, repeated, finished, redelivered) does the same thing, so the schema has no `on` object (LLD).
+- cleared/disabled/removed and Clear do nothing and report applied "nothing to undo" (default_on_clear none); occurred fails (state rules only).
+- links: only the https settings page (PoC c52c366): the API rejects non-https links and the effect view already lists the subjects.
+- refs: last_plan always; last_applied only on success, so the API's key-by-key refs merge keeps the last successful time after a failure.
+- Reconcile reports only effects it changed, that failed, or whose plan differs from the last reported last_plan, to avoid a status write per effect per interval.
+- Results never carry the token; Configure doesn't call GitHub (a token's access is per repository and shows on each effect).
+- README leads with a warning that apply removes real people's access and recommends locking mode in params.locked.
