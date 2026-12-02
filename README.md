@@ -58,7 +58,7 @@ Plugin config (`plugins.<p>.config`, operator-only):
 
 | Key | Required | Meaning |
 | --- | --- | --- |
-| `token` | yes | GitHub token, or GitHub App installation token, with admin on the repositories; usually `${env:GITHUB_TOKEN}`. Never logged |
+| `token` | yes | GitHub token with admin on the repositories; usually `${env:GITHUB_TOKEN}`. Read once at start and never logged. See [token permissions](#token-permissions) for GitHub App installation tokens |
 | `api_url` | no (`https://api.github.com`) | REST API base URL, for GitHub Enterprise Server (`https://<host>/api/v3`). Must be `https`; `http` only for `localhost` (tests) |
 
 There's no action config: an action that sets any `config` key is rejected by
@@ -72,6 +72,12 @@ The plugin reads and changes repository administration settings:
   write** (collaborators, invitations and the web commit signoff setting), plus **Metadata:
   read** (granted by default).
 - **Classic token**: the `repo` scope, from a user with **admin** on the repositories.
+
+The plugin reads `token` once, when the agent configures it, and can't refresh it. A GitHub App
+**installation token expires after one hour**: with one, every effect fails with
+`401 Bad credentials` an hour after start unless something outside the plugin mints a new
+token and the agent restarts (which configures the plugin again). Prefer a fine-grained token
+until the plugin takes App credentials and mints its own tokens.
 
 The plugin never removes the repository's owner. If the token's own user is a direct
 collaborator on a repository, list it in `keep`, or it removes itself.
