@@ -36,7 +36,11 @@ func newGitHubClient(cfg *PluginConfig) (*githubClient, error) {
 	if err != nil {
 		return nil, fmt.Errorf("api_url: %w", err)
 	}
-	return &githubClient{base: base, token: cfg.Token, http: &http.Client{Timeout: requestTimeout}}, nil
+	// Redirects are never followed: GitHub redirects a renamed or transferred repository's
+	// calls (301 GET, 307 PATCH/DELETE) to its new location, which the action's targets
+	// don't allow. send fails on them instead.
+	noRedirect := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &githubClient{base: base, token: cfg.Token, http: &http.Client{Timeout: requestTimeout, CheckRedirect: noRedirect}}, nil
 }
 
 // apiError is a failed GitHub call: the call and GitHub's message.
@@ -92,6 +96,9 @@ func (c *githubClient) getRepository(ctx context.Context, r Repo) (*repository, 
 	if err := c.do(ctx, http.MethodGet, repoPath(r), nil, nil, &out); err != nil {
 		return nil, err
 	}
+	if err := sameRepository(http.MethodGet, r, &out); err != nil {
+		return nil, err
+	}
 	return &out, nil
 }
 
@@ -101,7 +108,20 @@ func (c *githubClient) setWebCommitSignoff(ctx context.Context, r Repo, required
 	if err := c.do(ctx, http.MethodPatch, repoPath(r), nil, body, &out); err != nil {
 		return nil, err
 	}
+	if err := sameRepository(http.MethodPatch, r, &out); err != nil {
+		return nil, err
+	}
 	return &out, nil
+}
+
+// sameRepository fails when GitHub answered for another repository than the target r (its
+// full_name differs, ignoring case), so nothing is planned for a repository the action's
+// targets don't name.
+func sameRepository(method string, r Repo, got *repository) error {
+	if strings.EqualFold(got.FullName, r.Owner+"/"+r.Name) {
+		return nil
+	}
+	return &apiError{Method: method, Path: repoPath(r), Message: fmt.Sprintf("GitHub answered for repository %q (renamed or transferred?): update the target", got.FullName)}
 }
 
 func (c *githubClient) listDirectCollaborators(ctx context.Context, r Repo) ([]user, error) {
@@ -233,6 +253,10 @@ func (c *githubClient) send(ctx context.Context, method string, u *url.URL, path
 		return nil, &apiError{Method: method, Path: path, Message: transportMessage(err)}
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode >= 300 && resp.StatusCode <= 399 {
+		msg := fmt.Sprintf("repository moved to %s (renamed or transferred): redirects aren't followed, update the target", resp.Header.Get("Location"))
+		return nil, &apiError{Method: method, Path: path, Status: resp.StatusCode, Message: truncateMessage(msg)}
+	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		return nil, &apiError{Method: method, Path: path, Status: resp.StatusCode, Message: githubMessage(resp)}
 	}
@@ -282,6 +306,11 @@ func githubMessage(resp *http.Response) string {
 			}
 		}
 	}
+	return truncateMessage(msg)
+}
+
+// truncateMessage collapses whitespace and cuts msg to maxErrorMessage bytes.
+func truncateMessage(msg string) string {
 	msg = strings.Join(strings.Fields(msg), " ")
 	if len(msg) > maxErrorMessage {
 		msg = msg[:maxErrorMessage] + "…"

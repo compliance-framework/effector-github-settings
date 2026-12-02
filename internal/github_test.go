@@ -127,6 +127,42 @@ func TestClientRefusesOffHostLinks(t *testing.T) {
 	assert.Len(t, f.recorded(), 1, "the token never goes to the other host")
 }
 
+// A renamed or transferred repository: GitHub redirects its calls (301 GET, 307 PATCH and
+// DELETE) to the new location, outside the action's targets. Nothing follows them.
+func TestClientRefusesRedirects(t *testing.T) {
+	f := newFakeGitHub(t)
+	f.addRepo("other-org/repo-1", &fakeRepo{collaborators: []string{"carol"}})
+	f.moved["acme/repo-1"] = "other-org/repo-1"
+	c := newTestClient(t, f.url(), testToken)
+	ctx := testCtx(t)
+
+	_, err := c.getRepository(ctx, testRepo)
+	assert.EqualError(t, err, "GET /repos/acme/repo-1: 301 repository moved to "+f.url()+"/repos/other-org/repo-1 (renamed or transferred): redirects aren't followed, update the target")
+	err = c.removeCollaborator(ctx, testRepo, "carol")
+	assert.ErrorContains(t, err, "DELETE /repos/acme/repo-1/collaborators/carol: 307 repository moved to")
+	_, err = c.setWebCommitSignoff(ctx, testRepo, true)
+	assert.ErrorContains(t, err, "PATCH /repos/acme/repo-1: 307 repository moved to")
+
+	assert.Equal(t, []string{"GET /repos/acme/repo-1", "DELETE /repos/acme/repo-1/collaborators/carol", "PATCH /repos/acme/repo-1"}, f.recorded(), "nothing reaches the new location")
+	assert.Equal(t, []string{"carol"}, f.repo("other-org/repo-1").collaborators)
+	assert.False(t, f.repo("other-org/repo-1").signoff)
+}
+
+// A repository GitHub answers for under another full_name (case aside) is not the target.
+func TestClientChecksRepositoryName(t *testing.T) {
+	f := newFakeGitHub(t)
+	f.addRepo("acme/repo-1", &fakeRepo{fullName: "other-org/repo-1"})
+	f.addRepo("acme/repo-2", &fakeRepo{fullName: "ACME/Repo-2"})
+	c := newTestClient(t, f.url(), testToken)
+
+	_, err := c.getRepository(testCtx(t), testRepo)
+	assert.EqualError(t, err, `GET /repos/acme/repo-1: GitHub answered for repository "other-org/repo-1" (renamed or transferred?): update the target`)
+	_, err = c.setWebCommitSignoff(testCtx(t), testRepo, true)
+	assert.ErrorContains(t, err, `PATCH /repos/acme/repo-1: GitHub answered for repository "other-org/repo-1"`)
+	_, err = c.getRepository(testCtx(t), Repo{Owner: "acme", Name: "repo-2"})
+	assert.NoError(t, err, "full_name is compared ignoring case")
+}
+
 func TestClientErrors(t *testing.T) {
 	f := newFakeGitHub(t)
 	f.addRepo("acme/repo-1", &fakeRepo{collaborators: []string{"carol"}})

@@ -29,6 +29,9 @@ type fakeGitHub struct {
 	keepSignoff bool
 	// nextHost, when set, is the host put in Link next URLs (to test off-host links).
 	nextHost string
+	// moved redirects a renamed or transferred repository ("owner/name") to its new full name,
+	// as GitHub does: 301 for GET, 307 for other methods.
+	moved map[string]string
 }
 
 type fakeError struct {
@@ -38,6 +41,7 @@ type fakeError struct {
 
 type fakeRepo struct {
 	owner         string
+	fullName      string // full_name answered, when not the name it is served under
 	signoff       bool
 	collaborators []string
 	invitations   []fakeInvitation
@@ -51,7 +55,7 @@ type fakeInvitation struct {
 
 func newFakeGitHub(t *testing.T) *fakeGitHub {
 	t.Helper()
-	f := &fakeGitHub{t: t, repos: map[string]*fakeRepo{}, fail: map[string]fakeError{}, pageSize: 100}
+	f := &fakeGitHub{t: t, repos: map[string]*fakeRepo{}, fail: map[string]fakeError{}, pageSize: 100, moved: map[string]string{}}
 	f.server = httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(f.server.Close)
 	return f
@@ -129,6 +133,15 @@ func (f *fakeGitHub) serve(w http.ResponseWriter, r *http.Request) {
 		f.write(w, http.StatusNotFound, map[string]any{"message": "Not Found"})
 		return
 	}
+	if to, ok := f.moved[parts[1]+"/"+parts[2]]; ok {
+		status := http.StatusTemporaryRedirect
+		if r.Method == http.MethodGet {
+			status = http.StatusMovedPermanently
+		}
+		w.Header().Set("Location", "http://"+r.Host+"/"+strings.Join(append([]string{"repos", to}, parts[3:]...), "/"))
+		f.write(w, status, map[string]any{"message": "Moved Permanently"})
+		return
+	}
 	repo, ok := f.repos[parts[1]+"/"+parts[2]]
 	if !ok {
 		f.write(w, http.StatusNotFound, map[string]any{"message": "Not Found"})
@@ -197,6 +210,9 @@ func (f *fakeGitHub) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 func (f *fakeGitHub) repoJSON(full string, r *fakeRepo) map[string]any {
+	if r.fullName != "" {
+		full = r.fullName
+	}
 	return map[string]any{
 		"full_name":                   full,
 		"html_url":                    "https://github.com/" + full,
