@@ -1,0 +1,4 @@
+lisa-design:
+- A small net/http client rather than google/go-github: five calls, no extra dependency, and full control over where the token goes (Link next URLs must stay on the API's scheme and host; pagination capped at 100 pages of 100).
+- apiError is "<METHOD> <path>: <status> <GitHub message>" (status omitted when there was no response); this string is the effect's failed message, so it names the call and never the URL host or token. Messages are capped at 300 chars; a rate-limit reply adds its reset time.
+- ParseEffect accepts the effect object or a whole webhook body ({"effect": {...}}) for robustness; ParseTarget accepts scheme+value or the identity alone and rejects "." and ".." repository names.
