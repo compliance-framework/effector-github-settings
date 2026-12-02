@@ -102,7 +102,7 @@ const pluginConfigSchema = `{
   "additionalProperties": false,
   "required": ["token"],
   "properties": {
-    "token": {"type": "string", "description": "GitHub token (or GitHub App installation token) with admin on the repositories, usually ${env:GITHUB_TOKEN}"},
+    "token": {"type": "string", "description": "GitHub token with admin on the repositories, usually ${env:GITHUB_TOKEN}. Read once at start: a GitHub App installation token expires after an hour, so it needs external rotation and an agent restart"},
     "api_url": {"type": "string", "format": "uri", "default": "https://api.github.com", "description": "GitHub REST API base URL, for GitHub Enterprise Server (https://<host>/api/v3); http only for localhost (tests)"}
   }
 }`
