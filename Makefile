@@ -1,5 +1,6 @@
-# effector-github-settings: a CCF effector plugin. Releases are built by goreleaser
-# (.goreleaser.yaml) and published as an OCI artifact by .github/workflows/release.yml.
+# effector-github-settings: a CCF effector plugin. release-please cuts the releases; the shared
+# release workflow (.github/workflows/release.yml) builds them with goreleaser and publishes them
+# as an OCI artifact.
 
 MODULE  := github.com/compliance-framework/effector-github-settings
 BIN     := dist/plugin
