@@ -122,6 +122,12 @@ Results:
 
 Apply stops at the first GitHub error; the changes made before it stay made and are listed.
 
+The plugin acts only on the repository the target names. GitHub redirects calls for a
+renamed or transferred repository (301, 307) to its new location; the plugin doesn't follow
+them and fails with `repository moved to …`, and it fails too when GitHub answers for a
+repository whose `full_name` isn't the target's (case aside). Update the target, which the
+action's target patterns must allow.
+
 - `links`: the repository's access settings page only
   (`https://github.com/{o}/{r}/settings/access`, rel `settings`). The API accepts `https`
   links only, and the effect view already lists the subjects.
