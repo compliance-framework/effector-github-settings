@@ -1,0 +1,4 @@
+lisa-addressed:
+- Pinned actions/checkout, setup-go, golangci-lint-action, goreleaser-action to SHAs; gooci to v0.0.11.
+- :latest upload skipped for tags containing '-' (release candidates).
+- api_url: https, or http only for localhost/loopback IPs; rejects userinfo.
