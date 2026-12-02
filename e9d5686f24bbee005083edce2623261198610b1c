@@ -1,0 +1,7 @@
+lisa-design:
+- The repository's owner is never planned for removal (GitHub refuses it, which would fail every run); it is listed in Plan.Kept.
+- Invitations for a kept login stay; an email invitation (no invitee) can't be kept and is cancelled when invitations are enforced.
+- execute stops at the first error and returns what it already changed, so the failed message lists the partial changes (LLD: "changes made before the error stay made and are listed").
+- A PATCH that GitHub answers with the old signoff value (an org policy) is an error, not a silent success.
+- execute re-checks each login against loginRE before building the DELETE path: logins come from GitHub, but they go into a URL path unescaped.
+- Messages list at most 10 names per change ("and N more") to stay one line.
