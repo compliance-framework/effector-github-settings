@@ -17,22 +17,17 @@ const effectDoc = `{
 }`
 
 func TestParseEffect(t *testing.T) {
-	for name, raw := range map[string]string{
-		"effect":       effectDoc,
-		"webhook body": `{"type": "effect.repeated", "effect": ` + effectDoc + `}`,
-	} {
-		eff, err := ParseEffect([]byte(raw))
-		require.NoError(t, err, name)
-		assert.Equal(t, "eff_7f3c", eff.ID, name)
-		assert.Equal(t, uint64(3), eff.Generation, name)
-		assert.Equal(t, TransitionRepeated, eff.Transition, name)
-		assert.Equal(t, StateActive, eff.State, name)
-		assert.Equal(t, "fix-github-repo", eff.Action.EffectorAction, name)
-		assert.Equal(t, "github.com/acme/repo-1", eff.Target.Value, name)
-		require.Len(t, eff.Trigger.Subjects, 1, name)
-		require.NotNil(t, eff.Applied, name)
-		assert.Equal(t, "2026-12-01T10:00:00Z", eff.Applied.Refs["last_applied"], name)
-	}
+	eff, err := ParseEffect([]byte(effectDoc))
+	require.NoError(t, err)
+	assert.Equal(t, "eff_7f3c", eff.ID)
+	assert.Equal(t, uint64(3), eff.Generation)
+	assert.Equal(t, TransitionRepeated, eff.Transition)
+	assert.Equal(t, StateActive, eff.State)
+	assert.Equal(t, "fix-github-repo", eff.Action.EffectorAction)
+	assert.Equal(t, "github.com/acme/repo-1", eff.Target.Value)
+	require.Len(t, eff.Trigger.Subjects, 1)
+	require.NotNil(t, eff.Applied)
+	assert.Equal(t, "2026-12-01T10:00:00Z", eff.Applied.Refs["last_applied"])
 
 	for name, raw := range map[string]string{
 		"empty":   ``,
@@ -42,6 +37,14 @@ func TestParseEffect(t *testing.T) {
 		_, err := ParseEffect([]byte(raw))
 		assert.Error(t, err, name)
 	}
+}
+
+// The agent passes the effect object itself. A whole webhook body is not unwrapped: it
+// decodes as an effect with no id, and is refused.
+func TestParseEffectRefusesWebhookBody(t *testing.T) {
+	_, err := ParseEffect([]byte(`{"type": "effect.repeated", "agent-id": "agt_1", "effect": ` + effectDoc + `}`))
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "no id")
 }
 
 func TestParseTarget(t *testing.T) {
