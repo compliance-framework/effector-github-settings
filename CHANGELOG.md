@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/compliance-framework/effector-github-settings/compare/v0.1.0...v0.1.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **deps:** update module google.golang.org/grpc to v1.86.0 ([#15](https://github.com/compliance-framework/effector-github-settings/issues/15)) ([871484a](https://github.com/compliance-framework/effector-github-settings/commit/871484aa5b1b3729ca7ce91e8552d211e55f960c))
+
 ## 0.1.0 (2026-12-15)
 
 
